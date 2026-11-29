@@ -241,6 +241,72 @@ app.post("/api/admin/songs/direct", async (req, res) => {
   }
 });
 
+const chunkUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024, files: 1 } });
+const CHUNK_PREFIX = "mmb-chunks/";
+
+app.post("/api/admin/songs/chunk", (req, res) => {
+  if (!isAdmin(req)) return res.status(401).json({ error: "Please sign in again." });
+  chunkUpload.single("chunk")(req, res, async err => {
+    if (err) return res.status(400).json({ error: err.message || "Chunk upload failed." });
+    try {
+      const id = String(req.body.id || "");
+      const kind = String(req.body.kind || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Invalid upload id.");
+      if (!req.file) throw new Error("Missing file chunk.");
+      if (kind === "artwork") {
+        const art = await uploadBuffer(req.file.buffer, { resource_type: "image", public_id: `mmb-art/${id}`, overwrite: true });
+        return res.json({ ok: true, artworkUrl: art.secure_url });
+      }
+      if (kind !== "audio") throw new Error("Invalid chunk kind.");
+      const index = parseInt(req.body.index || "-1", 10);
+      if (!(index >= 0 && index < 100)) throw new Error("Invalid chunk index.");
+      await uploadBuffer(req.file.buffer, { resource_type: "raw", public_id: `${CHUNK_PREFIX}${id}/${index}`, overwrite: true });
+      res.json({ ok: true });
+    } catch (e) { res.status(400).json({ error: e.message || "Chunk upload failed." }); }
+  });
+});
+
+app.post("/api/admin/songs/assemble", async (req, res) => {
+  if (!isAdmin(req)) return res.status(401).json({ error: "Please sign in again." });
+  const body = req.body || {};
+  const id = String(body.id || "");
+  try {
+    const title = String(body.title || "").trim();
+    const category = String(body.category || "");
+    const style = String(body.style || "DJ Remix").trim();
+    const artist = String(body.artist || "DJ Mahasen").trim();
+    const count = parseInt(body.chunkCount || "0", 10);
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Invalid upload id.");
+    if (!title || title.length > 120) throw new Error("Enter a song title (maximum 120 characters).");
+    if (!categories.includes(category)) throw new Error("Choose a valid category.");
+    if (!(count >= 1 && count <= 100)) throw new Error("Invalid upload session.");
+    const parts = [];
+    for (let i = 0; i < count; i++) {
+      const partUrl = cloudinary.url(`${CHUNK_PREFIX}${id}/${i}`, { resource_type: "raw", type: "upload", secure: true });
+      const r = await fetch(partUrl);
+      if (!r.ok) throw new Error(`Audio part ${i + 1} is missing. Please upload again.`);
+      parts.push(Buffer.from(await r.arrayBuffer()));
+    }
+    const audio = await uploadBuffer(Buffer.concat(parts), { resource_type: "video", public_id: `mmb-audio/${id}`, overwrite: true });
+    const song = {
+      id,
+      title, category, style: style.slice(0, 80), artist: artist.slice(0, 80),
+      audioPublicId: audio.public_id,
+      artworkPublicId: `mmb-art/${id}`,
+      audioUrl: audio.secure_url,
+      artworkUrl: cloudinary.url(`mmb-art/${id}`, { resource_type: "image", type: "upload", secure: true }),
+      featured: body.featured === true || body.featured === "on",
+      createdAt: new Date().toISOString()
+    };
+    await writeSongMeta(song);
+    const names = Array.from({ length: count }, (_, i) => `${CHUNK_PREFIX}${id}/${i}`);
+    await cloudinary.api.delete_resources(names, { resource_type: "raw", type: "upload" }).catch(() => {});
+    res.status(201).json({ ok: true, song });
+  } catch (e) {
+    res.status(400).json({ error: e.message || "Upload failed." });
+  }
+});
+
 app.post("/api/admin/songs", (req, res, next) => {
   if (!isAdmin(req)) return res.status(401).json({ error: "Please sign in again." });
   upload.fields([{ name: "audio", maxCount: 1 }, { name: "artwork", maxCount: 1 }])(req, res, async err => {
