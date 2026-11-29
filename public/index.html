@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mahasen Music Band — DJ Mahasen | Bangla Hindi DJ Remix Songs Download</title>
   <meta name="description" content="Mahasen Music Band by DJ Mahasen. Listen to Bangla DJ song, Hindi DJ remix and more. Play online and get free MP3 download of the latest DJ remix songs.">
-  <meta name="theme-color" content="#080808">
+  <meta name="theme-color" content="#0b0b0d">
   <meta name="robots" content="index,follow">
   <link rel="canonical" href="/">
   <link rel="stylesheet" href="/styles.css">
@@ -23,56 +23,46 @@
   </script>
 </head>
 <body>
-  <header class="site-header">
-    <div class="brand-mark">MMB</div>
-    <a class="brand-name" href="/" aria-label="Mahasen Music Band home">
-      <span class="brand-white">MAHASEN</span> <span class="brand-red">MUSIC BAND</span>
-    </a>
-    <p class="tagline">Bangla <i>•</i> Hindi <i>•</i> Bhojpuri DJ Songs</p>
-    <div class="header-line"></div>
+  <header class="masthead">
+    <a class="logo" href="/" aria-label="Mahasen Music Band home">MAHASEN<span> MUSIC BAND</span></a>
+    <p class="logo-tag">BANGLA • HINDI • BHOJPURI DJ SONGS</p>
     <nav class="top-nav">
-      <a href="#top-release">Top Release</a><a href="#top-files">Top Files</a><a href="#contact">Contact</a>
-      <a class="youtube-link" href="https://www.youtube.com/@3DAVIGAMING_m" target="_blank" rel="noopener noreferrer">Mahasen Music Band ↗</a>
+      <a href="#top-release">Top Release</a><a href="#top-files">Top Files</a><a href="#just-out">Just Out</a><a href="#contact">Contact</a>
+      <a class="youtube-link" href="https://www.youtube.com/@3DAVIGAMING_m" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
     </nav>
   </header>
 
-  <main class="container">
-    <section class="hero">
-      <div class="eyebrow"><span></span> OFFICIAL DJ MUSIC COLLECTION</div>
-      <h1>Feel The Beat.<br><em>Play It Loud.</em></h1>
-      <p>Fresh Bangla, Hindi and Bhojpuri remixes. Listen online and download your favourite tracks for free.</p>
-      <a class="hero-button" href="#top-files">EXPLORE SONGS <b>↓</b></a>
+  <main class="page">
+    <section class="artists-bar">
+      <h2 class="bar-title"><span class="bar-icon">👤</span> Top Artists</h2>
+      <div id="artist-chips" class="chips"></div>
     </section>
 
-    <section id="top-release" class="section-block">
-      <div class="section-heading"><h2>TOP RELEASE</h2><span class="section-rule"></span><span class="section-index">01 / FEATURED</span></div>
-      <div id="featured-grid" class="featured-grid"></div>
+    <section id="top-release" class="release-block">
+      <h2 class="bar-title red-bar"><span class="bar-icon">🔀</span> Top Release</h2>
+      <div id="featured-strip" class="release-strip"></div>
     </section>
 
-    <section class="search-panel" aria-label="Search music">
-      <div class="search-copy"><span class="eyebrow">FIND YOUR SOUND</span><h2>Search the collection</h2></div>
-      <form id="search-form" class="search-form">
-        <label class="sr-only" for="search-input">Search songs or artists</label>
-        <input id="search-input" type="search" placeholder="Search songs or artists" autocomplete="off">
-        <button type="submit">SEARCH <span>⌕</span></button>
-      </form>
+    <form id="search-form" class="search-row">
+      <label class="sr-only" for="search-input">Search songs or artists</label>
+      <input id="search-input" type="search" placeholder="Search songs or artists" autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
+
+    <section class="category-row">
+      <div id="category-pills" class="chips"></div>
     </section>
 
-    <section class="category-section">
-      <div class="section-heading compact"><h2>BROWSE CATEGORIES</h2><span class="section-rule"></span></div>
-      <div id="category-pills" class="category-pills"></div>
-    </section>
-
-    <section id="top-files" class="section-block files-section">
-      <div class="section-heading"><h2>TOP FILES</h2><span class="section-rule"></span><span class="section-index">02 / MUSIC LIBRARY</span></div>
+    <section id="top-files" class="files-block">
+      <h2 class="bar-title red-bar"><span class="bar-icon">☁</span> Top Files</h2>
       <div class="list-toolbar"><span id="result-count">LATEST TRACKS</span><span>PLAY • DOWNLOAD • ENJOY</span></div>
       <div id="song-list" class="song-list"></div>
       <div id="empty-state" class="empty-state" hidden><strong>No songs found yet.</strong><span>Try another search or category. New tracks will appear here after upload.</span></div>
     </section>
 
-    <section class="owner-strip">
-      <div><span class="eyebrow">THE SOUND BEHIND THE MIX</span><h2>DJ <em>MAHASEN</em></h2></div>
-      <p>One place for the beats, remixes and songs you love.</p>
+    <section id="just-out" class="justout-block">
+      <h2 class="bar-title red-bar"><span class="bar-icon">🗎</span> JUST OUT SINGLES</h2>
+      <div id="justout-list" class="justout-list"></div>
     </section>
   </main>
 
