@@ -34,7 +34,7 @@ cloudinary.config({
 });
 
 const categories = ["Bangla", "Hindi", "Bhojpuri", "DJ Remix", "Baul/Folk", "Sad", "Gojol", "Film Song"];
-const featuredTitles = ["Tor Mayay Pore", "Lal Tuktuk Bodhu", "Beiman Pakhi", "Dakat", "Pagol Naki", "Ei To Bhalobasa"];
+const featuredTitles = ["Tor Mayay Pore", "Lal Tuktuk Bodhu", "Beiman Pakhi", "Dakat", "Ei To Bhalobasa"];
 
 // Song metadata lives as one raw JSON asset per song on Cloudinary
 // (public_id: mmb-meta/<id>), audio as a video-type asset (mmb-audio/<id>)
