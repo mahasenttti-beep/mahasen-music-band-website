@@ -79,9 +79,17 @@ $("#upload-form").addEventListener("submit", async e => {
 });
 $("#admin-song-list").addEventListener("click", async e => {
   const btn = e.target.closest("[data-delete]");
-  if (!btn || !confirm("Permanently delete this song and its uploaded files?")) return;
+  if (!btn) return;
+  if (btn.dataset.armed !== "1") {
+    btn.dataset.armed = "1";
+    btn.textContent = "CONFIRM DELETE?";
+    setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ""; btn.textContent = "DELETE"; } }, 4000);
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = "DELETING...";
   try { await api(`/api/admin/songs/${encodeURIComponent(btn.dataset.delete)}`, {method:"DELETE"}); await loadAdminSongs(); }
-  catch (err) { alert(err.message); }
+  catch (err) { btn.disabled = false; btn.dataset.armed = ""; btn.textContent = "DELETE FAILED - TAP TO RETRY"; }
 });
 $("#logout-button").addEventListener("click", async () => {
   await api("/api/admin/logout", {method:"POST"});
