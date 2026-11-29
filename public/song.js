@@ -28,6 +28,20 @@ async function init() {
   document.title = `${song.title} Mp3 Song - ${artist} | Mahasen Music Band`;
   const metaDesc = document.querySelector('meta[name="description"]');
   if (metaDesc) metaDesc.setAttribute("content", `Download ${song.title} (${style}) by ${artist} in Mp3. Play online and download free from Mahasen Music Band.`);
+  const ensureMeta = (attr, name, val) => {
+    if (!val) return;
+    let el = document.querySelector(`meta[${attr}="${name}"]`);
+    if (!el) { el = document.createElement("meta"); el.setAttribute(attr, name); document.head.appendChild(el); }
+    el.setAttribute("content", val);
+  };
+  ensureMeta("property", "og:type", "music.song");
+  ensureMeta("property", "og:title", `${song.title} Mp3 Song - ${artist} | Mahasen Music Band`);
+  ensureMeta("property", "og:description", `Download ${song.title} (${style}) by ${artist} in Mp3. Play online and download free from Mahasen Music Band.`);
+  ensureMeta("property", "og:image", song.artworkUrl || "");
+  ensureMeta("property", "og:url", location.href);
+  ensureMeta("name", "twitter:card", "summary_large_image");
+  ensureMeta("name", "twitter:title", `${song.title} Mp3 Song - ${artist}`);
+  ensureMeta("name", "twitter:image", song.artworkUrl || "");
 
   $("#breadcrumb").innerHTML = `<a href="/">Home</a> / <a href="/?category=${encodeURIComponent(song.category)}">${escapeHTML(song.category)} Songs</a> / ${escapeHTML(song.title)} Mp3`;
   $("#song-heading").textContent = `${song.title} Song - ${artist}`.toUpperCase();
