@@ -29,7 +29,7 @@ function rowHTML(song) {
         : `<span class="song-thumb song-thumb-fallback">MMB</span>`}</a>
       <div class="song-info">
         <h3><a class="song-link" href="${songUrl(song)}">${escapeHTML(song.title)} (${escapeHTML(song.style || "DJ Remix")}) ${escapeHTML(song.artist || "DJ Mahasen")}</a>${isNew(song) ? `<span class="new-badge">NEW</span>` : ""}</h3>
-        <p>${escapeHTML(song.category)} <b>· DJ Mahasen</b></p>
+        <p>${escapeHTML(song.category)} <b>· DJ Mahasen</b> · ↓ ${Number(song.downloads || 0)} Downloads</p>
       </div>
       <div class="song-actions">
         <button class="action-button play" data-play="${escapeHTML(song.id)}">${currentPlayId === song.id && !$("#pb-audio").paused ? "Ⅱ PAUSE" : "▶ PLAY"}</button>
