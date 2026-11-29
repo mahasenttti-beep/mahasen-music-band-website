@@ -17,6 +17,10 @@ function formatDate(iso) {
   return `${dd}-${mm}-${d.getFullYear()}`;
 }
 function songUrl(song) { return `/song.html?id=${encodeURIComponent(song.id)}`; }
+function isNew(song) {
+  const t = new Date(song.createdAt).getTime();
+  return !isNaN(t) && Date.now() - t < 7 * 24 * 3600 * 1000;
+}
 function rowHTML(song) {
   return `
     <article class="song-row">
@@ -24,7 +28,7 @@ function rowHTML(song) {
         ? `<img class="song-thumb" src="${escapeHTML(song.artworkUrl)}" alt="" loading="lazy">`
         : `<span class="song-thumb song-thumb-fallback">MMB</span>`}</a>
       <div class="song-info">
-        <h3><a class="song-link" href="${songUrl(song)}">${escapeHTML(song.title)} (${escapeHTML(song.style || "DJ Remix")}) ${escapeHTML(song.artist || "DJ Mahasen")}</a></h3>
+        <h3><a class="song-link" href="${songUrl(song)}">${escapeHTML(song.title)} (${escapeHTML(song.style || "DJ Remix")}) ${escapeHTML(song.artist || "DJ Mahasen")}</a>${isNew(song) ? `<span class="new-badge">NEW</span>` : ""}</h3>
         <p>${escapeHTML(song.category)} <b>· DJ Mahasen</b></p>
       </div>
       <div class="song-actions">
@@ -92,6 +96,22 @@ function renderCategorySections(songs) {
   }
   wrap.innerHTML = parts.join("");
 }
+function renderAll(songs, unfiltered) {
+  renderSongs(songs);
+  renderJustOut(songs);
+  $("#category-sections").style.display = unfiltered ? "" : "none";
+  if (unfiltered) {
+    renderFeatured(songs);
+    renderArtists(songs);
+    renderCategorySections(songs);
+    const heroSong = songs.find(s => s.featured) || songs[0];
+    if (heroSong && heroSong.artworkUrl) {
+      const img = $("#hero-art");
+      img.src = heroSong.artworkUrl;
+      img.hidden = false;
+    }
+  }
+}
 async function loadSongs() {
   const q = $("#search-input").value.trim();
   const params = new URLSearchParams();
@@ -99,17 +119,29 @@ async function loadSongs() {
   if (activeCategory) params.set("category", activeCategory);
   const response = await fetch(`/api/songs?${params}`);
   let songs = await response.json();
+  const unfiltered = !q && !activeCategory && !activeArtist;
+  if (unfiltered) {
+    try { localStorage.setItem("mmb-songs-v1", JSON.stringify(songs)); } catch (e) {}
+  }
   if (activeArtist) songs = songs.filter(s => (s.artist || "DJ Mahasen") === activeArtist);
   allSongs = songs;
-  renderSongs(allSongs);
-  renderJustOut(allSongs);
-  const unfiltered = !q && !activeCategory && !activeArtist;
-  $("#category-sections").style.display = unfiltered ? "" : "none";
-  if (unfiltered) {
-    renderFeatured(allSongs);
-    renderArtists(allSongs);
-    renderCategorySections(allSongs);
-  }
+  renderAll(allSongs, unfiltered && !activeArtist);
+}
+function renderFromCache() {
+  try {
+    const raw = localStorage.getItem("mmb-songs-v1");
+    if (!raw) return false;
+    const songs = JSON.parse(raw);
+    if (!Array.isArray(songs) || !songs.length) return false;
+    allSongs = songs;
+    renderAll(songs, true);
+    return true;
+  } catch (e) { return false; }
+}
+function showSkeleton() {
+  const row = `<div class="skeleton-row"><span class="sk sk-thumb"></span><span class="sk-lines"><span class="sk sk-line"></span><span class="sk sk-line short"></span></span></div>`;
+  $("#song-list").innerHTML = row + row + row;
+  $("#result-count").textContent = "LOADING SONGS...";
 }
 /* Sticky player bar */
 function syncPlayButtons() {
@@ -136,11 +168,27 @@ function playSong(song) {
   audio.play().catch(() => {});
   syncPlayButtons();
 }
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
 function setupPlayer() {
   const audio = $("#pb-audio");
   audio.addEventListener("play", syncPlayButtons);
   audio.addEventListener("pause", syncPlayButtons);
   audio.addEventListener("ended", syncPlayButtons);
+  audio.addEventListener("timeupdate", () => {
+    $("#pb-time").textContent = `${fmtTime(audio.currentTime)} / ${fmtTime(audio.duration)}`;
+    if (audio.duration) $("#pb-seek").value = Math.round(audio.currentTime / audio.duration * 1000);
+  });
+  audio.addEventListener("loadedmetadata", () => {
+    $("#pb-time").textContent = `0:00 / ${fmtTime(audio.duration)}`;
+  });
+  $("#pb-seek").addEventListener("input", e => {
+    if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration;
+  });
   $("#pb-toggle").addEventListener("click", () => {
     if (!currentPlayId) return;
     if (audio.paused) audio.play().catch(() => {}); else audio.pause();
@@ -182,6 +230,7 @@ async function init() {
   $("#year").textContent = new Date().getFullYear();
   setupPlayer();
   setupAutoSlide();
+  if (!activeCategory && !renderFromCache()) showSkeleton();
   await loadSongs();
 }
 $("#search-form").addEventListener("submit", e => { e.preventDefault(); loadSongs(); });

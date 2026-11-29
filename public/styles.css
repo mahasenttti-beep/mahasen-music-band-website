@@ -26,6 +26,42 @@ button,input,select{font:inherit}
 
 .page{max-width:1180px;margin:0 auto;padding:0 10px 30px}
 
+/* Hero */
+.hero{position:relative;display:flex;align-items:center;gap:22px;margin-top:14px;padding:30px 26px;background:radial-gradient(ellipse at 85% 20%,rgba(224,35,46,.30),transparent 55%),linear-gradient(115deg,#17171a,#0c0c0e 65%);border:1px solid var(--line);overflow:hidden}
+.hero-copy{flex:1;min-width:0;position:relative;z-index:1}
+.hero-eyebrow{color:#ffb3ab;font-size:11px;font-weight:800;letter-spacing:2.5px}
+.hero h2{font-family:var(--display);font-size:clamp(38px,6vw,58px);line-height:.98;margin:10px 0 8px;letter-spacing:1px}
+.hero h2 em{color:var(--red);font-style:normal}
+.hero p{color:#c9c9cd;margin:0 0 18px;font-size:14.5px;line-height:1.6;max-width:480px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px}
+.hero-btn{background:var(--red);color:#fff;text-decoration:none;font-weight:800;font-size:13px;letter-spacing:.6px;padding:12px 22px;border-radius:999px}
+.hero-btn:hover{background:var(--red-dark)}
+.hero-btn.ghost{background:transparent;border:1px solid #4a4a50;color:#eee}
+.hero-btn.ghost:hover{border-color:var(--red);color:var(--red)}
+.hero-art{flex:0 0 auto;width:230px;max-width:42%;border-radius:8px;border:1px solid #333;box-shadow:0 14px 40px rgba(0,0,0,.6);transform:rotate(2deg)}
+@media (max-width:640px){.hero{padding:22px 16px}.hero-art{display:none}}
+
+/* Loading skeleton + NEW badge + card hover */
+.skeleton-row{display:flex;gap:12px;align-items:center;padding:12px}
+.sk{display:block;background:linear-gradient(100deg,#1d1d20 40%,#2a2a2e 50%,#1d1d20 60%);background-size:200% 100%;animation:shimmer 1.3s infinite;border-radius:4px}
+@keyframes shimmer{from{background-position:180% 0}to{background-position:-20% 0}}
+.sk-thumb{width:52px;height:52px;flex:0 0 auto}
+.sk-lines{flex:1}
+.sk-line{height:13px;margin-bottom:8px}
+.sk-line.short{width:45%;margin-bottom:0}
+.new-badge{display:inline-block;background:#ffb300;color:#161616;font-size:10px;font-weight:900;letter-spacing:.6px;padding:2px 7px;border-radius:3px;margin-left:8px;vertical-align:middle}
+.release-card{transition:transform .25s ease,border-color .25s ease}
+.release-card:hover{transform:translateY(-4px);border-color:var(--red)}
+.release-card:hover .cover img{transform:scale(1.05)}
+.release-card .cover img{transition:transform .35s ease}
+.song-row{transition:background .15s ease}
+.song-row:hover{background:#1a1a1d}
+
+/* Player progress */
+.pb-progress{display:flex;align-items:center;gap:10px;margin-top:4px}
+.pb-progress span{color:var(--muted);font-size:11.5px;white-space:nowrap}
+.pb-progress input[type=range]{flex:1;accent-color:var(--red);height:4px;cursor:pointer;min-width:60px}
+
 /* Section bars */
 .bar-title{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;margin:0;padding:10px 12px;background:var(--panel);border-left:4px solid var(--red)}
 .bar-icon{font-size:15px;opacity:.9}

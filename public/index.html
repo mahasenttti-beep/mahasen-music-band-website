@@ -8,6 +8,13 @@
   <meta name="theme-color" content="#0b0b0d">
   <meta name="robots" content="index,follow">
   <link rel="canonical" href="/">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mahasen Music Band">
+  <meta property="og:title" content="Mahasen Music Band — DJ Mahasen | Bangla Hindi DJ Remix Songs Download">
+  <meta property="og:description" content="Play online and download the latest Bangla, Hindi and Bhojpuri DJ remix songs by DJ Mahasen, free in MP3.">
+  <meta property="og:image" content="https://res.cloudinary.com/jfhfrtue/image/upload/v1/mmb-art/b9670fec-51b3-4cfa-b52f-75d84fc8320c">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/styles.css">
   <script type="application/ld+json">
   {
@@ -33,6 +40,19 @@
   </header>
 
   <main class="page">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="hero-eyebrow">OFFICIAL WEBSITE OF DJ MAHASEN</span>
+        <h2>Feel The Beat.<br><em>Play It Loud.</em></h2>
+        <p>Latest Bangla, Hindi and Bhojpuri DJ remix songs — play online or download MP3 free.</p>
+        <div class="hero-actions">
+          <a class="hero-btn" href="#top-files">EXPLORE SONGS</a>
+          <a class="hero-btn ghost" href="https://www.youtube.com/@3DAVIGAMING_m" target="_blank" rel="noopener noreferrer">WATCH ON YOUTUBE ↗</a>
+        </div>
+      </div>
+      <img id="hero-art" class="hero-art" alt="Latest release artwork" hidden>
+    </section>
+
     <section class="artists-bar">
       <h2 class="bar-title"><span class="bar-icon">👤</span> Top Artists</h2>
       <div id="artist-chips" class="chips"></div>
@@ -98,7 +118,14 @@
 
   <div id="player-bar" class="player-bar" hidden>
     <img id="pb-thumb" alt="">
-    <div class="pb-info"><strong id="pb-title"></strong><span id="pb-artist"></span></div>
+    <div class="pb-info">
+      <strong id="pb-title"></strong>
+      <span id="pb-artist"></span>
+      <div class="pb-progress">
+        <span id="pb-time">0:00 / 0:00</span>
+        <input id="pb-seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+      </div>
+    </div>
     <button id="pb-toggle" class="pb-btn" aria-label="Play or pause">▶</button>
     <button id="pb-close" class="pb-btn pb-close" aria-label="Close player">✕</button>
     <audio id="pb-audio" preload="none"></audio>
