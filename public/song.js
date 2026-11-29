@@ -53,7 +53,8 @@ async function init() {
     detailRow("Artist", artist) +
     detailRow("Category", song.category) +
     detailRow("Style", style) +
-    detailRow("Release Date", formatDate(song.createdAt));
+    detailRow("Release Date", formatDate(song.createdAt)) +
+    detailRow("Downloads", String(song.downloads || 0));
   $("#song-description").textContent = `Download ${song.title} Mp3 in high quality, a ${style.toLowerCase()} track by ${artist} from the ${song.category} collection of Mahasen Music Band. Play it online here or download the MP3 free and enjoy the beat anywhere.`;
   $("#player-heading").textContent = `${song.title} Mp3 Song Download`;
   $("#song-player").src = song.audioUrl;
@@ -79,7 +80,7 @@ async function init() {
           : `<span class="song-thumb song-thumb-fallback">MMB</span>`}</a>
         <div class="song-info">
           <h3><a class="song-link" href="/song.html?id=${encodeURIComponent(s.id)}">${escapeHTML(s.title)}</a></h3>
-          <p>${escapeHTML(s.style || "DJ Remix")} <b>· ${escapeHTML(s.artist || "DJ Mahasen")}</b></p>
+          <p>${escapeHTML(s.style || "DJ Remix")} <b>· ${escapeHTML(s.artist || "DJ Mahasen")}</b> · ↓ ${Number(s.downloads || 0)} Downloads</p>
         </div>
         <div class="song-actions">
           <a class="action-button" href="/api/download/${encodeURIComponent(s.id)}">↓ DOWNLOAD</a>
