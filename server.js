@@ -6,41 +6,88 @@ const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 const multer = require("multer");
 const path = require("path");
-const fs = require("fs");
 const crypto = require("crypto");
+const { v2: cloudinary } = require("cloudinary");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
-const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, "uploads");
-const AUDIO_DIR = path.join(UPLOAD_DIR, "audio");
-const ART_DIR = path.join(UPLOAD_DIR, "artwork");
-const DB_FILE = path.join(DATA_DIR, "songs.json");
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const SESSION_SECRET = process.env.SESSION_SECRET;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
+const SESSION_SECRET = process.env.SESSION_SECRET || "";
+const CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME || "";
+const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY || "";
+const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET || "";
 
-for (const dir of [DATA_DIR, AUDIO_DIR, ART_DIR]) fs.mkdirSync(dir, { recursive: true });
 if (!ADMIN_PASSWORD || !SESSION_SECRET) {
   console.error("Set ADMIN_PASSWORD and SESSION_SECRET environment variables before starting.");
   process.exit(1);
 }
-if (!fs.existsSync(DB_FILE)) fs.writeFileSync(DB_FILE, "[]");
+if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+  console.error("Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET environment variables before starting.");
+  process.exit(1);
+}
+
+cloudinary.config({
+  cloud_name: CLOUDINARY_CLOUD_NAME,
+  api_key: CLOUDINARY_API_KEY,
+  api_secret: CLOUDINARY_API_SECRET,
+  secure: true
+});
 
 const categories = ["Bangla", "Hindi", "Bhojpuri", "DJ Remix", "Baul/Folk", "Sad", "Gojol", "Film Song"];
 const featuredTitles = ["Tor Mayay Pore", "Lal Tuktuk Bodhu", "Beiman Pakhi", "Dakat", "Pagol Naki", "Ei To Bhalobasa"];
 
-function readSongs() {
-  try { return JSON.parse(fs.readFileSync(DB_FILE, "utf8")); }
-  catch { return []; }
+// Song metadata lives as one raw JSON asset per song on Cloudinary
+// (public_id: mmb-meta/<id>), audio as a video-type asset (mmb-audio/<id>)
+// and artwork as an image asset (mmb-art/<id>). Nothing is stored on local disk.
+const META_PREFIX = "mmb-meta/";
+let songsCache = { at: 0, songs: null };
+
+async function fetchSongMeta(publicId) {
+  const url = cloudinary.url(publicId, { resource_type: "raw", type: "upload", secure: true });
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  return res.json();
 }
-function writeSongs(songs) {
-  const tmp = DB_FILE + ".tmp";
-  fs.writeFileSync(tmp, JSON.stringify(songs, null, 2));
-  fs.renameSync(tmp, DB_FILE);
+
+async function readSongs() {
+  if (songsCache.songs && Date.now() - songsCache.at < 30000) return songsCache.songs;
+  try {
+    const listing = await cloudinary.api.resources({
+      resource_type: "raw",
+      type: "upload",
+      prefix: META_PREFIX,
+      max_results: 500
+    });
+    const metas = await Promise.all((listing.resources || []).map(r => fetchSongMeta(r.public_id)));
+    const songs = metas.filter(Boolean);
+    songsCache = { at: Date.now(), songs };
+    return songs;
+  } catch (e) {
+    console.error("readSongs failed:", e.message);
+    return songsCache.songs || [];
+  }
 }
-function safeFile(file) {
-  return path.basename(file || "");
+
+function uploadBuffer(buffer, options) {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(options, (err, result) => {
+      if (err) reject(err); else resolve(result);
+    });
+    stream.end(buffer);
+  });
 }
+
+async function writeSongMeta(song) {
+  const body = Buffer.from(JSON.stringify(song), "utf8");
+  await uploadBuffer(body, {
+    resource_type: "raw",
+    public_id: META_PREFIX + song.id,
+    overwrite: true,
+    format: "json"
+  });
+  songsCache = { at: 0, songs: null };
+}
+
 function isAdmin(req) { return Boolean(req.session && req.session.isAdmin); }
 
 app.disable("x-powered-by");
@@ -50,8 +97,8 @@ app.use(helmet({
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", "data:"],
-      mediaSrc: ["'self'"],
+      imgSrc: ["'self'", "data:", "https://res.cloudinary.com"],
+      mediaSrc: ["'self'", "https://res.cloudinary.com"],
       connectSrc: ["'self'"],
       objectSrc: ["'none'"],
       upgradeInsecureRequests: []
@@ -71,28 +118,13 @@ app.use(session({
     maxAge: 8 * 60 * 60 * 1000
   }
 }));
-app.use("/uploads", express.static(UPLOAD_DIR, {
-  fallthrough: false,
-  immutable: true,
-  maxAge: "7d",
-  setHeaders(res, filePath) {
-    if (filePath.endsWith(".mp3")) res.setHeader("Content-Type", "audio/mpeg");
-  }
-}));
 app.use(express.static(path.join(__dirname, "public")));
 
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false });
 const allowedAudio = new Set(["audio/mpeg", "audio/mp3", "application/octet-stream"]);
 const allowedImages = new Set(["image/jpeg", "image/png", "image/webp"]);
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, file.fieldname === "audio" ? AUDIO_DIR : ART_DIR),
-  filename: (req, file, cb) => {
-    const ext = file.fieldname === "audio" ? ".mp3" : (path.extname(file.originalname).toLowerCase() || ".jpg");
-    cb(null, `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${ext}`);
-  }
-});
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 30 * 1024 * 1024, files: 2 },
   fileFilter: (req, file, cb) => {
     const ok = file.fieldname === "audio"
@@ -103,23 +135,28 @@ const upload = multer({
 });
 
 app.get("/api/config", (req, res) => res.json({ categories, featuredTitles }));
-app.get("/api/songs", (req, res) => {
+app.get("/api/songs", async (req, res) => {
   const q = String(req.query.q || "").trim().toLowerCase();
   const category = String(req.query.category || "").trim();
-  let songs = readSongs();
+  let songs = await readSongs();
   if (q) songs = songs.filter(s => `${s.title} ${s.artist || ""} ${s.category || ""} ${s.style || ""}`.toLowerCase().includes(q));
   if (category && categories.includes(category)) songs = songs.filter(s => s.category === category);
   songs.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   res.json(songs.map(({ id, title, artist, category, style, artworkUrl, audioUrl, featured, createdAt }) =>
     ({ id, title, artist, category, style, artworkUrl, audioUrl, featured, createdAt })));
 });
-app.get("/api/download/:id", (req, res) => {
-  const song = readSongs().find(s => s.id === req.params.id);
-  if (!song) return res.status(404).send("Song not found");
-  const file = path.join(AUDIO_DIR, safeFile(song.audioFile));
-  if (!fs.existsSync(file)) return res.status(404).send("Audio file is unavailable");
+app.get("/api/download/:id", async (req, res) => {
+  const songs = await readSongs();
+  const song = songs.find(s => s.id === req.params.id);
+  if (!song || !song.audioPublicId) return res.status(404).send("Song not found");
   const safeTitle = song.title.replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-") || "DJ-Mahasen-Track";
-  res.download(file, `${safeTitle}-DJ-Mahasen.mp3`);
+  const url = cloudinary.url(song.audioPublicId, {
+    resource_type: "video",
+    type: "upload",
+    secure: true,
+    flags: `attachment:${safeTitle}-DJ-Mahasen`
+  });
+  res.redirect(url);
 });
 
 app.post("/api/admin/login", loginLimiter, (req, res) => {
@@ -138,8 +175,9 @@ app.get("/api/admin/status", (req, res) => res.json({ authenticated: isAdmin(req
 
 app.post("/api/admin/songs", (req, res, next) => {
   if (!isAdmin(req)) return res.status(401).json({ error: "Please sign in again." });
-  upload.fields([{ name: "audio", maxCount: 1 }, { name: "artwork", maxCount: 1 }])(req, res, err => {
+  upload.fields([{ name: "audio", maxCount: 1 }, { name: "artwork", maxCount: 1 }])(req, res, async err => {
     if (err) return res.status(400).json({ error: err.message || "Upload failed." });
+    const id = crypto.randomUUID();
     try {
       const title = String(req.body.title || "").trim();
       const category = String(req.body.category || "");
@@ -148,37 +186,46 @@ app.post("/api/admin/songs", (req, res, next) => {
       if (!title || title.length > 120) throw new Error("Enter a song title (maximum 120 characters).");
       if (!categories.includes(category)) throw new Error("Choose a valid category.");
       if (!req.files?.audio?.[0] || !req.files?.artwork?.[0]) throw new Error("Choose both an MP3 file and artwork image.");
+
+      const audio = await uploadBuffer(req.files.audio[0].buffer, {
+        resource_type: "video",
+        public_id: `mmb-audio/${id}`,
+        overwrite: true
+      });
+      const art = await uploadBuffer(req.files.artwork[0].buffer, {
+        resource_type: "image",
+        public_id: `mmb-art/${id}`,
+        overwrite: true
+      });
       const song = {
-        id: crypto.randomUUID(),
+        id,
         title, category, style: style.slice(0, 80), artist: artist.slice(0, 80),
-        audioFile: req.files.audio[0].filename,
-        artworkFile: req.files.artwork[0].filename,
-        audioUrl: `/uploads/audio/${req.files.audio[0].filename}`,
-        artworkUrl: `/uploads/artwork/${req.files.artwork[0].filename}`,
+        audioPublicId: audio.public_id,
+        artworkPublicId: art.public_id,
+        audioUrl: audio.secure_url,
+        artworkUrl: art.secure_url,
         featured: req.body.featured === "on",
         createdAt: new Date().toISOString()
       };
-      const songs = readSongs();
-      songs.push(song);
-      writeSongs(songs);
+      await writeSongMeta(song);
       res.status(201).json({ ok: true, song });
     } catch (e) {
-      for (const group of Object.values(req.files || {})) for (const f of group) fs.rmSync(f.path, { force: true });
-      res.status(400).json({ error: e.message });
+      await cloudinary.uploader.destroy(`mmb-audio/${id}`, { resource_type: "video" }).catch(() => {});
+      await cloudinary.uploader.destroy(`mmb-art/${id}`, { resource_type: "image" }).catch(() => {});
+      res.status(400).json({ error: e.message || "Upload failed." });
     }
   });
 });
 
-app.delete("/api/admin/songs/:id", (req, res) => {
+app.delete("/api/admin/songs/:id", async (req, res) => {
   if (!isAdmin(req)) return res.status(401).json({ error: "Please sign in again." });
-  const songs = readSongs();
+  const songs = await readSongs();
   const song = songs.find(s => s.id === req.params.id);
   if (!song) return res.status(404).json({ error: "Song not found." });
-  for (const name of [song.audioFile, song.artworkFile]) {
-    const dir = name === song.audioFile ? AUDIO_DIR : ART_DIR;
-    fs.rmSync(path.join(dir, safeFile(name)), { force: true });
-  }
-  writeSongs(songs.filter(s => s.id !== song.id));
+  await cloudinary.uploader.destroy(song.audioPublicId || `mmb-audio/${song.id}`, { resource_type: "video" }).catch(() => {});
+  await cloudinary.uploader.destroy(song.artworkPublicId || `mmb-art/${song.id}`, { resource_type: "image" }).catch(() => {});
+  await cloudinary.api.delete_resources([META_PREFIX + song.id], { resource_type: "raw", type: "upload" }).catch(() => {});
+  songsCache = { at: 0, songs: null };
   res.json({ ok: true });
 });
 
