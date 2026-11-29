@@ -363,6 +363,17 @@ app.delete("/api/admin/songs/:id", async (req, res) => {
   res.json({ ok: true });
 });
 
+app.get("/sitemap.xml", async (req, res) => {
+  const base = "https://mahasen-music-band-website.vercel.app";
+  let urls = ["/", "/about.html", "/privacy.html", "/dmca.html"];
+  try {
+    const songs = await readSongs();
+    urls = urls.concat(songs.map(s => `/song.html?id=${s.id}`));
+  } catch (e) { /* serve the base urls only */ }
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    urls.map(u => `<url><loc>${base}${u}</loc></url>`).join("\n") + "\n</urlset>";
+  res.type("application/xml").send(body);
+});
 app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "public", "admin.html")));
 app.get("*", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 
