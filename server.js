@@ -130,7 +130,7 @@ app.use(helmet({
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", "data:", "https://res.cloudinary.com"],
       mediaSrc: ["'self'", "https://res.cloudinary.com"],
-      connectSrc: ["'self'"],
+      connectSrc: ["'self'", "https://api.cloudinary.com"],
       objectSrc: ["'none'"],
       upgradeInsecureRequests: []
     }
@@ -194,6 +194,52 @@ app.post("/api/admin/login", loginLimiter, (req, res) => {
 });
 app.post("/api/admin/logout", (req, res) => { res.clearCookie(ADMIN_COOKIE, { path: "/" }); res.json({ ok: true }); });
 app.get("/api/admin/status", (req, res) => res.json({ authenticated: isAdmin(req) }));
+
+app.post("/api/admin/sign-upload", (req, res) => {
+  if (!isAdmin(req)) return res.status(401).json({ error: "Please sign in again." });
+  const resourceType = req.body && req.body.resourceType === "image" ? "image" : "video";
+  const id = /^[0-9a-f-]{36}$/i.test(String((req.body && req.body.id) || "")) ? String(req.body.id) : crypto.randomUUID();
+  const publicId = `${resourceType === "image" ? "mmb-art" : "mmb-audio"}/${id}`;
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = cloudinary.utils.api_sign_request(
+    { public_id: publicId, timestamp, overwrite: "true" },
+    CLOUDINARY_API_SECRET
+  );
+  res.json({ id, publicId, timestamp, signature, apiKey: CLOUDINARY_API_KEY, cloudName: CLOUDINARY_CLOUD_NAME, resourceType });
+});
+
+app.post("/api/admin/songs/direct", async (req, res) => {
+  if (!isAdmin(req)) return res.status(401).json({ error: "Please sign in again." });
+  const body = req.body || {};
+  const id = String(body.id || "");
+  try {
+    const title = String(body.title || "").trim();
+    const category = String(body.category || "");
+    const style = String(body.style || "DJ Remix").trim();
+    const artist = String(body.artist || "DJ Mahasen").trim();
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("Invalid upload id.");
+    if (!title || title.length > 120) throw new Error("Enter a song title (maximum 120 characters).");
+    if (!categories.includes(category)) throw new Error("Choose a valid category.");
+    if (String(body.audioPublicId) !== `mmb-audio/${id}` || String(body.artworkPublicId) !== `mmb-art/${id}`) throw new Error("Upload references do not match.");
+    if (!/^https:\/\/res\.cloudinary\.com\//.test(String(body.audioUrl)) || !/^https:\/\/res\.cloudinary\.com\//.test(String(body.artworkUrl))) throw new Error("Upload did not finish. Please try again.");
+    const song = {
+      id,
+      title, category, style: style.slice(0, 80), artist: artist.slice(0, 80),
+      audioPublicId: String(body.audioPublicId),
+      artworkPublicId: String(body.artworkPublicId),
+      audioUrl: String(body.audioUrl),
+      artworkUrl: String(body.artworkUrl),
+      featured: body.featured === true || body.featured === "on",
+      createdAt: new Date().toISOString()
+    };
+    await writeSongMeta(song);
+    res.status(201).json({ ok: true, song });
+  } catch (e) {
+    await cloudinary.uploader.destroy(`mmb-audio/${id}`, { resource_type: "video" }).catch(() => {});
+    await cloudinary.uploader.destroy(`mmb-art/${id}`, { resource_type: "image" }).catch(() => {});
+    res.status(400).json({ error: e.message || "Upload failed." });
+  }
+});
 
 app.post("/api/admin/songs", (req, res, next) => {
   if (!isAdmin(req)) return res.status(401).json({ error: "Please sign in again." });
