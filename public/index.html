@@ -64,14 +64,45 @@
       <h2 class="bar-title red-bar"><span class="bar-icon">🗎</span> JUST OUT SINGLES</h2>
       <div id="justout-list" class="justout-list"></div>
     </section>
+
+    <div id="category-sections"></div>
   </main>
 
   <footer id="contact" class="footer">
-    <div class="footer-brand"><strong>MAHASEN <span>MUSIC BAND</span></strong><small>Powered by DJ Mahasen</small></div>
-    <div class="footer-contact"><span>CONTACT</span><a href="mailto:mahasenttti@gmail.com">mahasenttti@gmail.com</a></div>
-    <a class="footer-youtube" href="https://www.youtube.com/@3DAVIGAMING_m" target="_blank" rel="noopener noreferrer">Mahasen Music Band ↗</a>
+    <div class="footer-cols">
+      <div class="footer-col">
+        <div class="footer-brand"><strong>MAHASEN <span>MUSIC BAND</span></strong><small>Powered by DJ Mahasen</small></div>
+        <p class="footer-about">The official home of DJ Mahasen — Bangla, Hindi and Bhojpuri DJ remix songs. Play online and download MP3 free.</p>
+        <a class="footer-youtube" href="https://www.youtube.com/@3DAVIGAMING_m" target="_blank" rel="noopener noreferrer">YouTube Channel ↗</a>
+      </div>
+      <div class="footer-col">
+        <h4>Categories</h4>
+        <a href="/?category=Bangla">Bangla Songs</a>
+        <a href="/?category=Hindi">Hindi Songs</a>
+        <a href="/?category=Bhojpuri">Bhojpuri Songs</a>
+        <a href="/?category=DJ%20Remix">DJ Remix</a>
+        <a href="/?category=Baul%2FFolk">Baul / Folk</a>
+        <a href="/?category=Sad">Sad Songs</a>
+        <a href="/?category=Gojol">Gojol</a>
+      </div>
+      <div class="footer-col">
+        <h4>Information</h4>
+        <a href="/about.html">About Us</a>
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="/dmca.html">DMCA</a>
+        <a href="mailto:mahasenttti@gmail.com">Contact Us</a>
+      </div>
+    </div>
     <div class="copyright">© <span id="year"></span> MAHASEN MUSIC BAND. ALL RIGHTS RESERVED.</div>
   </footer>
+
+  <div id="player-bar" class="player-bar" hidden>
+    <img id="pb-thumb" alt="">
+    <div class="pb-info"><strong id="pb-title"></strong><span id="pb-artist"></span></div>
+    <button id="pb-toggle" class="pb-btn" aria-label="Play or pause">▶</button>
+    <button id="pb-close" class="pb-btn pb-close" aria-label="Close player">✕</button>
+    <audio id="pb-audio" preload="none"></audio>
+  </div>
   <script src="/app.js" defer></script>
 </body>
 </html>

@@ -31,6 +31,7 @@ async function init() {
 
   $("#breadcrumb").innerHTML = `<a href="/">Home</a> / <a href="/?category=${encodeURIComponent(song.category)}">${escapeHTML(song.category)} Songs</a> / ${escapeHTML(song.title)} Mp3`;
   $("#song-heading").textContent = `${song.title} Song - ${artist}`.toUpperCase();
+  if (song.artworkUrl) $("#song-glow").style.backgroundImage = `url("${song.artworkUrl}")`;
   $("#song-artwork").src = song.artworkUrl || "";
   $("#song-artwork").alt = `${song.title} artwork`;
   $("#song-details").innerHTML =
