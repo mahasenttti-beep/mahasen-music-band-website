@@ -1,0 +1,7 @@
+node_modules/
+.env
+data/songs.json
+uploads/audio/*
+uploads/artwork/*
+!uploads/audio/.gitkeep
+!uploads/artwork/.gitkeep
