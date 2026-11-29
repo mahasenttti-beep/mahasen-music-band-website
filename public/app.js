@@ -28,11 +28,14 @@ function renderFeatured(songs) {
   }
   const extra = songs.filter(s => s.featured && !chosen.some(c => c.id && c.id === s.id));
   const items = [...extra, ...chosen].slice(0, 8);
-  $("#featured-strip").innerHTML = items.map((s, i) => `
-    <article class="release-card">
+  $("#featured-strip").innerHTML = items.map((s, i) => {
+    const card = `
       <div class="cover">${coverMarkup(s, i)}</div>
-      <div class="release-meta"><h3>${escapeHTML(s.title)}</h3><span>${escapeHTML(s.category || "DJ Mahasen")}</span></div>
-    </article>`).join("");
+      <div class="release-meta"><h3>${escapeHTML(s.title)}</h3><span>${escapeHTML(s.category || "DJ Mahasen")}</span></div>`;
+    return s.id
+      ? `<a class="release-card release-link" href="/song.html?id=${encodeURIComponent(s.id)}">${card}</a>`
+      : `<article class="release-card">${card}</article>`;
+  }).join("");
 }
 function renderArtists(songs) {
   const artists = [...new Set(["DJ Mahasen", ...songs.map(s => s.artist).filter(Boolean)])];
@@ -50,11 +53,11 @@ function renderSongs(songs) {
   $("#empty-state").hidden = songs.length > 0;
   $("#song-list").innerHTML = songs.map(song => `
     <article class="song-row">
-      ${song.artworkUrl
+      <a href="/song.html?id=${encodeURIComponent(song.id)}">${song.artworkUrl
         ? `<img class="song-thumb" src="${escapeHTML(song.artworkUrl)}" alt="" loading="lazy">`
-        : `<span class="song-thumb song-thumb-fallback">MMB</span>`}
+        : `<span class="song-thumb song-thumb-fallback">MMB</span>`}</a>
       <div class="song-info">
-        <h3>${escapeHTML(song.title)} (${escapeHTML(song.style || "DJ Remix")}) ${escapeHTML(song.artist || "DJ Mahasen")}</h3>
+        <h3><a class="song-link" href="/song.html?id=${encodeURIComponent(song.id)}">${escapeHTML(song.title)} (${escapeHTML(song.style || "DJ Remix")}) ${escapeHTML(song.artist || "DJ Mahasen")}</a></h3>
         <p>${escapeHTML(song.category)} <b>· DJ Mahasen</b></p>
       </div>
       <div class="song-actions">
@@ -68,7 +71,7 @@ function renderJustOut(songs) {
   $("#justout-list").innerHTML = songs.length ? songs.map(song => `
     <div class="justout-row">
       <div class="justout-date">${escapeHTML(formatDate(song.createdAt))}</div>
-      <div class="justout-line">New Added Song:- <a href="/api/download/${encodeURIComponent(song.id)}">${escapeHTML(song.title)} (${escapeHTML(song.style || "DJ Remix")}) ${escapeHTML(song.artist || "DJ Mahasen")}</a><span class="badge">Mahasen Music Band Release</span></div>
+      <div class="justout-line">New Added Song:- <a href="/song.html?id=${encodeURIComponent(song.id)}">${escapeHTML(song.title)} (${escapeHTML(song.style || "DJ Remix")}) ${escapeHTML(song.artist || "DJ Mahasen")}</a><span class="badge">Mahasen Music Band Release</span></div>
     </div>`).join("") : `<div class="justout-row"><div class="justout-line">No songs added yet.</div></div>`;
 }
 async function loadSongs() {
@@ -88,6 +91,8 @@ async function loadSongs() {
   }
 }
 async function init() {
+  const catParam = new URLSearchParams(location.search).get("category");
+  if (catParam && CATEGORIES.includes(catParam)) activeCategory = catParam;
   renderCategories();
   $("#year").textContent = new Date().getFullYear();
   await loadSongs();

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Song — Mahasen Music Band | DJ Mahasen</title>
+  <meta name="description" content="Play online and download this DJ Mahasen song in MP3 from Mahasen Music Band.">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta name="robots" content="index,follow">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <a class="logo" href="/" aria-label="Mahasen Music Band home">MAHASEN<span> MUSIC BAND</span></a>
+    <p class="logo-tag">BANGLA • HINDI • BHOJPURI DJ SONGS</p>
+    <nav class="top-nav">
+      <a href="/#top-release">Top Release</a><a href="/#top-files">Top Files</a><a href="/#just-out">Just Out</a><a href="#contact">Contact</a>
+      <a class="youtube-link" href="https://www.youtube.com/@3DAVIGAMING_m" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <nav id="breadcrumb" class="breadcrumb"></nav>
+    <section class="song-block">
+      <h1 id="song-heading" class="bar-title red-bar">Loading...</h1>
+      <div id="song-content" class="song-content" hidden>
+        <div class="song-layout">
+          <div class="song-art"><img id="song-artwork" alt="Song artwork"></div>
+          <div class="song-details" id="song-details"></div>
+        </div>
+        <p id="song-description" class="song-description"></p>
+        <h2 id="player-heading" class="player-heading"></h2>
+        <audio id="song-player" class="song-player" controls preload="metadata"></audio>
+        <div class="song-cta">
+          <a id="song-download" class="download-big" href="#">⬇ DOWNLOAD MP3</a>
+        </div>
+        <div class="share-row">
+          <span>Share:</span>
+          <a id="share-whatsapp" class="share-btn share-wa" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <a id="share-telegram" class="share-btn share-tg" target="_blank" rel="noopener noreferrer">Telegram</a>
+          <a id="share-twitter" class="share-btn share-tw" target="_blank" rel="noopener noreferrer">Twitter</a>
+          <a id="share-facebook" class="share-btn share-fb" target="_blank" rel="noopener noreferrer">Facebook</a>
+        </div>
+      </div>
+      <div id="song-error" class="empty-state" hidden><strong>Song not found.</strong><span>This song may have been removed. <a href="/">Go back to the homepage</a>.</span></div>
+    </section>
+
+    <section class="files-block" id="related-block" hidden>
+      <h2 class="bar-title red-bar" id="related-heading">More Songs</h2>
+      <div id="related-list" class="song-list"></div>
+    </section>
+  </main>
+
+  <footer id="contact" class="footer">
+    <div class="footer-brand"><strong>MAHASEN <span>MUSIC BAND</span></strong><small>Powered by DJ Mahasen</small></div>
+    <div class="footer-contact"><span>CONTACT</span><a href="mailto:mahasenttti@gmail.com">mahasenttti@gmail.com</a></div>
+    <a class="footer-youtube" href="https://www.youtube.com/@3DAVIGAMING_m" target="_blank" rel="noopener noreferrer">Mahasen Music Band ↗</a>
+    <div class="copyright">© <span id="year"></span> MAHASEN MUSIC BAND. ALL RIGHTS RESERVED.</div>
+  </footer>
+  <script src="/song.js" defer></script>
+</body>
+</html>

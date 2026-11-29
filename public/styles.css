@@ -104,6 +104,39 @@ button,input,select{font:inherit}
   .justout-line{font-size:13.5px}
 }
 
+/* Song page */
+.release-link{text-decoration:none;display:block}
+.song-link{text-decoration:none}
+.song-link:hover{color:var(--red)}
+.breadcrumb{padding:14px 2px 0;color:var(--muted);font-size:13px}
+.breadcrumb a{color:#d8d8d8;text-decoration:none}
+.breadcrumb a:hover{color:var(--red)}
+.song-block{margin-top:12px;background:var(--panel);padding-bottom:18px}
+.song-content{padding:16px 12px 0}
+.song-layout{display:flex;gap:18px;flex-wrap:wrap}
+.song-art{flex:0 0 auto}
+.song-art img{width:280px;max-width:100%;aspect-ratio:1/1;object-fit:cover;display:block;border:1px solid var(--line);background:#1c1c1f}
+.song-details{flex:1;min-width:230px}
+.detail-row{display:flex;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:14.5px}
+.detail-row span{color:var(--muted);flex:0 0 110px}
+.detail-row strong{color:#fff}
+.song-description{color:#cfcfd4;line-height:1.65;font-size:14.5px;text-align:center;margin:20px auto 6px;max-width:760px}
+.player-heading{font-size:17px;margin:14px 0 8px}
+.song-player{width:100%;margin:4px 0 14px}
+.song-cta{text-align:center;margin:8px 0 16px}
+.download-big{display:inline-block;background:var(--red);color:#fff;text-decoration:none;font-weight:800;letter-spacing:.6px;font-size:16px;padding:14px 34px;border-radius:999px}
+.download-big:hover{background:var(--red-dark)}
+.share-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:13.5px}
+.share-btn{text-decoration:none;color:#fff;font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:4px}
+.share-wa{background:#25d366}
+.share-tg{background:#229ed9}
+.share-tw{background:#1da1f2}
+.share-fb{background:#1877f2}
+@media (max-width:560px){
+  .song-art img{width:100%}
+  .detail-row span{flex-basis:92px}
+}
+
 /* Admin */
 .admin-body{min-height:100vh}
 .admin-top{display:flex;justify-content:space-between;align-items:center;padding:23px max(25px,calc((100% - 1000px)/2));border-bottom:1px solid #242424}
