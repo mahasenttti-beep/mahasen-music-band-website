@@ -42,13 +42,12 @@ const featuredTitles = ["Tor Mayay Pore", "Lal Tuktuk Bodhu", "Beiman Pakhi", "D
 const META_PREFIX = "mmb-meta/";
 let songsCache = { at: 0, songs: null };
 
-async function fetchSongMeta(publicId) {
-  const url = cloudinary.url(publicId, { resource_type: "raw", type: "upload", secure: true });
-  // Cache-bust: Cloudinary's CDN serves stale copies of overwritten raw JSON
-  // (e.g. after a download-count update) unless the URL changes. The SDK URL
-  // already carries a "?_a=" query, so the buster must join with "&".
-  const buster = `${url.includes("?") ? "&" : "?"}v=${Date.now()}`;
-  const res = await fetch(url + buster, { cache: "no-store" });
+async function fetchSongMeta(publicId, version) {
+  // Fetch the meta JSON at its exact Cloudinary version (from the Admin API
+  // listing): the CDN ignores query strings on raw assets, so only the
+  // versioned path reliably returns the latest overwrite.
+  const url = cloudinary.url(publicId, { resource_type: "raw", type: "upload", secure: true, version: version || undefined });
+  const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) return null;
   return res.json();
 }
@@ -63,7 +62,7 @@ async function readSongs() {
       max_results: 500
     });
     const metas = await Promise.all((listing.resources || []).map(async r => {
-      const meta = await fetchSongMeta(r.public_id);
+      const meta = await fetchSongMeta(r.public_id, r.version);
       if (meta) meta._metaPublicId = r.public_id;
       return meta;
     }));
