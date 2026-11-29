@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#080808">
+  <title>Admin Upload | Mahasen Music Band</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="admin-body">
+  <header class="admin-top"><a href="/" class="admin-logo">MAHASEN <span>MUSIC BAND</span></a><a href="/">← View Website</a></header>
+  <main class="admin-wrap">
+    <div class="eyebrow"><span></span> PRIVATE CONTROL PANEL</div>
+    <h1>Music <em>Manager</em></h1>
+    <p class="admin-intro">Upload a new track, manage your music library and feature your latest releases.</p>
+
+    <section id="login-card" class="admin-card">
+      <h2>Admin sign in</h2><p>Enter your website admin password to continue.</p>
+      <form id="login-form">
+        <label for="admin-password">Admin password</label>
+        <input id="admin-password" type="password" required autocomplete="current-password" placeholder="Enter password">
+        <button class="primary-button" type="submit">SIGN IN</button>
+        <div id="login-message" class="form-message" role="status"></div>
+      </form>
+    </section>
+
+    <div id="dashboard" hidden>
+      <div class="admin-toolbar"><h2>Upload a song</h2><button id="logout-button" class="outline-button">SIGN OUT</button></div>
+      <section class="admin-card">
+        <form id="upload-form" enctype="multipart/form-data">
+          <div class="form-grid">
+            <div class="field full"><label for="song-title">Song title *</label><input id="song-title" name="title" required maxlength="120" placeholder="e.g. Tor Mayay Pore"></div>
+            <div class="field"><label for="song-category">Category *</label><select id="song-category" name="category" required></select></div>
+            <div class="field"><label for="song-style">Remix style</label><input id="song-style" name="style" value="DJ Remix" maxlength="80" placeholder="e.g. Hard Bass Remix"></div>
+            <div class="field"><label for="song-artist">Artist credit</label><input id="song-artist" name="artist" value="DJ Mahasen" maxlength="80"></div>
+            <div class="field"><label for="song-audio">MP3 audio file * (max 30 MB)</label><input id="song-audio" name="audio" type="file" accept=".mp3,audio/mpeg" required></div>
+            <div class="field full"><label for="song-artwork">Artwork image * (JPG, PNG or WEBP)</label><input id="song-artwork" name="artwork" type="file" accept="image/jpeg,image/png,image/webp" required></div>
+          </div>
+          <label class="check-row"><input type="checkbox" name="featured"> <span>Show this song in Top Release</span></label>
+          <button class="primary-button" type="submit">UPLOAD SONG <span>↑</span></button>
+          <div id="upload-message" class="form-message" role="status"></div>
+          <p class="upload-note">Your MP3 and artwork are saved on the website server. Keep a separate backup of your original files.</p>
+        </form>
+      </section>
+      <section class="admin-library">
+        <div class="section-heading"><h2>YOUR SONGS</h2><span class="section-rule"></span></div>
+        <div id="admin-song-list" class="admin-song-list"></div>
+      </section>
+    </div>
+  </main>
+  <script src="/admin.js" defer></script>
+</body>
+</html>
