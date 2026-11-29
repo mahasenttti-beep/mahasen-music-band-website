@@ -34,18 +34,49 @@ $("#login-form").addEventListener("submit", async e => {
   } catch (err) { message($("#login-message"), err.message); }
 });
 async function uploadDirect(file, resourceType, id) {
-  const sign = await api("/api/admin/sign-upload", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ resourceType, id }) });
-  const fd = new FormData();
-  fd.append("file", file);
-  fd.append("api_key", sign.apiKey);
-  fd.append("timestamp", String(sign.timestamp));
-  fd.append("signature", sign.signature);
-  fd.append("public_id", sign.publicId);
-  fd.append("overwrite", "true");
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${sign.cloudName}/${sign.resourceType}/upload`, { method:"POST", body:fd });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data.error && data.error.message) || "File upload failed. Please try again.");
-  return { id: sign.id, publicId: data.public_id, url: data.secure_url };
+  let sign;
+  try {
+    sign = await api("/api/admin/sign-upload", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ resourceType, id }) });
+  } catch (e) { throw new Error("Could not get upload permission from the website server. " + e.message); }
+  const url = `https://api.cloudinary.com/v1_1/${sign.cloudName}/${sign.resourceType}/upload`;
+  const buildForm = blob => {
+    const fd = new FormData();
+    fd.append("file", blob);
+    fd.append("api_key", sign.apiKey);
+    fd.append("timestamp", String(sign.timestamp));
+    fd.append("signature", sign.signature);
+    fd.append("public_id", sign.publicId);
+    fd.append("overwrite", "true");
+    return fd;
+  };
+  const CHUNK = 4 * 1024 * 1024;
+  try {
+    if (file.size <= CHUNK) {
+      const res = await fetch(url, { method:"POST", body:buildForm(file) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((data.error && data.error.message) || `storage upload failed (HTTP ${res.status})`);
+      return { id: sign.id, publicId: data.public_id, url: data.secure_url };
+    }
+    const uploadId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    let result = null;
+    for (let start = 0; start < file.size; start += CHUNK) {
+      const end = Math.min(start + CHUNK, file.size);
+      message($("#upload-message"), `Uploading ${resourceType === "image" ? "artwork" : "audio"}... ${Math.round(end / file.size * 100)}%`);
+      const res = await fetch(url, {
+        method:"POST",
+        body: buildForm(file.slice(start, end)),
+        headers: { "X-Unique-Upload-Id": uploadId, "Content-Range": `bytes ${start}-${end - 1}/${file.size}` }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((data.error && data.error.message) || `storage upload failed (HTTP ${res.status})`);
+      if (data.public_id) result = data;
+    }
+    if (!result) throw new Error("storage upload did not finish");
+    return { id: sign.id, publicId: result.public_id, url: result.secure_url };
+  } catch (e) {
+    if (e.message && e.message.startsWith("storage upload")) throw e;
+    throw new Error(`Could not reach the storage service while uploading the ${resourceType === "image" ? "artwork" : "audio"} file. Please try again.`);
+  }
 }
 $("#upload-form").addEventListener("submit", async e => {
   e.preventDefault();
