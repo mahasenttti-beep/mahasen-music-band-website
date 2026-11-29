@@ -33,14 +33,44 @@ $("#login-form").addEventListener("submit", async e => {
     await checkStatus();
   } catch (err) { message($("#login-message"), err.message); }
 });
+async function uploadDirect(file, resourceType, id) {
+  const sign = await api("/api/admin/sign-upload", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ resourceType, id }) });
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("api_key", sign.apiKey);
+  fd.append("timestamp", String(sign.timestamp));
+  fd.append("signature", sign.signature);
+  fd.append("public_id", sign.publicId);
+  fd.append("overwrite", "true");
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${sign.cloudName}/${sign.resourceType}/upload`, { method:"POST", body:fd });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data.error && data.error.message) || "File upload failed. Please try again.");
+  return { id: sign.id, publicId: data.public_id, url: data.secure_url };
+}
 $("#upload-form").addEventListener("submit", async e => {
   e.preventDefault();
-  const button = e.currentTarget.querySelector("button[type=submit]");
+  const form = e.currentTarget;
+  const button = form.querySelector("button[type=submit]");
   button.disabled = true; button.textContent = "UPLOADING...";
   message($("#upload-message"), "Uploading your files. Please keep this page open.");
   try {
-    await api("/api/admin/songs", { method:"POST", body:new FormData(e.currentTarget) });
-    e.currentTarget.reset();
+    const audioFile = $("#song-audio").files[0];
+    const artFile = $("#song-artwork").files[0];
+    if (!audioFile || !artFile) throw new Error("Choose both an MP3 file and artwork image.");
+    const songId = crypto.randomUUID();
+    const audio = await uploadDirect(audioFile, "video", songId);
+    const art = await uploadDirect(artFile, "image", songId);
+    await api("/api/admin/songs/direct", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({
+      id: songId,
+      title: $("#song-title").value,
+      category: $("#song-category").value,
+      style: $("#song-style").value,
+      artist: $("#song-artist").value,
+      featured: form.querySelector("input[name=featured]").checked,
+      audioPublicId: audio.publicId, audioUrl: audio.url,
+      artworkPublicId: art.publicId, artworkUrl: art.url
+    }) });
+    form.reset();
     $("#song-style").value = "DJ Remix"; $("#song-artist").value = "DJ Mahasen";
     message($("#upload-message"), "Song uploaded successfully. It is now available on your website.", true);
     await loadAdminSongs();
