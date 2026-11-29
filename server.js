@@ -60,7 +60,11 @@ async function readSongs() {
       prefix: META_PREFIX,
       max_results: 500
     });
-    const metas = await Promise.all((listing.resources || []).map(r => fetchSongMeta(r.public_id)));
+    const metas = await Promise.all((listing.resources || []).map(async r => {
+      const meta = await fetchSongMeta(r.public_id);
+      if (meta) meta._metaPublicId = r.public_id;
+      return meta;
+    }));
     const songs = metas.filter(Boolean);
     songsCache = { at: Date.now(), songs };
     return songs;
@@ -364,7 +368,10 @@ app.delete("/api/admin/songs/:id", async (req, res) => {
   if (!song) return res.status(404).json({ error: "Song not found." });
   await cloudinary.uploader.destroy(song.audioPublicId || `mmb-audio/${song.id}`, { resource_type: "video" }).catch(() => {});
   await cloudinary.uploader.destroy(song.artworkPublicId || `mmb-art/${song.id}`, { resource_type: "image" }).catch(() => {});
-  await cloudinary.api.delete_resources([META_PREFIX + song.id], { resource_type: "raw", type: "upload" }).catch(() => {});
+  // Raw JSON assets are stored under a public_id that can carry the ".json"
+  // suffix — delete by the exact listed id plus both plain variants.
+  const metaIds = [...new Set([song._metaPublicId, META_PREFIX + song.id, META_PREFIX + song.id + ".json"].filter(Boolean))];
+  await cloudinary.api.delete_resources(metaIds, { resource_type: "raw", type: "upload" }).catch(() => {});
   songsCache = { at: 0, songs: null };
   res.json({ ok: true });
 });
