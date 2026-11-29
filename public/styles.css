@@ -42,7 +42,7 @@ button,input,select{font:inherit}
 .release-strip::-webkit-scrollbar-thumb{background:#333;border-radius:3px}
 .release-card{flex:0 0 auto;width:200px;scroll-snap-align:start;background:#000;border:1px solid var(--line)}
 .release-card .cover{position:relative;aspect-ratio:4/5;overflow:hidden;background:#1c1c1f}
-.release-card .cover img{width:100%;height:100%;object-fit:cover;display:block}
+.release-card .cover img{width:100%;height:100%;object-fit:contain;background:#000;display:block}
 .cover-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:36px;font-weight:900;color:#3d3d42;letter-spacing:2px}
 .cover-number{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:2px 7px;border-radius:3px;z-index:1}
 .release-meta{padding:8px 9px 10px;background:#101012}
@@ -62,7 +62,7 @@ button,input,select{font:inherit}
 .song-list{display:flex;flex-direction:column}
 .song-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line)}
 .song-row:last-child{border-bottom:none}
-.song-thumb{width:52px;height:52px;object-fit:cover;background:#222;flex:0 0 auto}
+.song-thumb{width:52px;height:52px;object-fit:contain;background:#000;flex:0 0 auto}
 .song-thumb-fallback{display:flex;align-items:center;justify-content:center;color:#777;font-family:var(--display);font-weight:800;font-size:18px}
 .song-info{flex:1;min-width:0}
 .song-info h3{margin:0 0 3px;font-size:14.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -115,7 +115,7 @@ button,input,select{font:inherit}
 .song-content{padding:16px 12px 0}
 .song-layout{display:flex;gap:18px;flex-wrap:wrap}
 .song-art{flex:0 0 auto}
-.song-art img{width:280px;max-width:100%;aspect-ratio:1/1;object-fit:cover;display:block;border:1px solid var(--line);background:#1c1c1f}
+.song-art img{width:430px;max-width:100%;height:auto;display:block;border:1px solid var(--line);background:#000}
 .song-details{flex:1;min-width:230px}
 .detail-row{display:flex;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:14.5px}
 .detail-row span{color:var(--muted);flex:0 0 110px}
