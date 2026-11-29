@@ -161,13 +161,17 @@ app.get("/api/songs", async (req, res) => {
   if (q) songs = songs.filter(s => `${s.title} ${s.artist || ""} ${s.category || ""} ${s.style || ""}`.toLowerCase().includes(q));
   if (category && categories.includes(category)) songs = songs.filter(s => s.category === category);
   songs.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  res.json(songs.map(({ id, title, artist, category, style, artworkUrl, audioUrl, featured, createdAt }) =>
-    ({ id, title, artist, category, style, artworkUrl, audioUrl, featured, createdAt })));
+  res.json(songs.map(({ id, title, artist, category, style, artworkUrl, audioUrl, featured, createdAt, downloads }) =>
+    ({ id, title, artist, category, style, artworkUrl, audioUrl, featured, createdAt, downloads: downloads || 0 })));
 });
 app.get("/api/download/:id", async (req, res) => {
   const songs = await readSongs();
   const song = songs.find(s => s.id === req.params.id);
   if (!song || !song.audioPublicId) return res.status(404).send("Song not found");
+  try {
+    song.downloads = (song.downloads || 0) + 1;
+    await writeSongMeta(song);
+  } catch (e) { console.error("download count failed:", e.message); }
   const safeTitle = song.title.replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-") || "DJ-Mahasen-Track";
   const url = cloudinary.url(song.audioPublicId, {
     resource_type: "video",
