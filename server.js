@@ -88,7 +88,38 @@ async function writeSongMeta(song) {
   songsCache = { at: 0, songs: null };
 }
 
-function isAdmin(req) { return Boolean(req.session && req.session.isAdmin); }
+const ADMIN_COOKIE = "mmb_admin";
+const ADMIN_TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
+function signAdminPayload(payload) {
+  return crypto.createHmac("sha256", SESSION_SECRET).update(payload).digest("base64url");
+}
+function makeAdminToken() {
+  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + ADMIN_TOKEN_TTL_MS })).toString("base64url");
+  return `${payload}.${signAdminPayload(payload)}`;
+}
+function parseCookies(req) {
+  const out = {};
+  const raw = req.headers.cookie || "";
+  for (const part of raw.split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+function isAdmin(req) {
+  const token = parseCookies(req)[ADMIN_COOKIE];
+  if (!token) return false;
+  const dot = token.lastIndexOf(".");
+  if (dot < 1) return false;
+  const payload = token.slice(0, dot), sig = token.slice(dot + 1);
+  const expected = signAdminPayload(payload);
+  const a = Buffer.from(sig), b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return typeof data.exp === "number" && data.exp > Date.now();
+  } catch { return false; }
+}
 
 app.disable("x-powered-by");
 app.use(helmet({
@@ -106,18 +137,6 @@ app.use(helmet({
   }
 }));
 app.use(express.json({ limit: "100kb" }));
-app.use(session({
-  name: "mmb_admin",
-  secret: SESSION_SECRET,
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    httpOnly: true,
-    sameSite: "strict",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 8 * 60 * 60 * 1000
-  }
-}));
 app.use(express.static(path.join(__dirname, "public")));
 
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false });
@@ -164,13 +183,16 @@ app.post("/api/admin/login", loginLimiter, (req, res) => {
   const a = Buffer.from(supplied);
   const b = Buffer.from(ADMIN_PASSWORD);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ error: "Incorrect password." });
-  req.session.regenerate(err => {
-    if (err) return res.status(500).json({ error: "Could not start admin session." });
-    req.session.isAdmin = true;
-    res.json({ ok: true });
+  res.cookie(ADMIN_COOKIE, makeAdminToken(), {
+    httpOnly: true,
+    sameSite: "strict",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: ADMIN_TOKEN_TTL_MS,
+    path: "/"
   });
+  res.json({ ok: true });
 });
-app.post("/api/admin/logout", (req, res) => req.session.destroy(() => res.json({ ok: true })));
+app.post("/api/admin/logout", (req, res) => { res.clearCookie(ADMIN_COOKIE, { path: "/" }); res.json({ ok: true }); });
 app.get("/api/admin/status", (req, res) => res.json({ authenticated: isAdmin(req) }));
 
 app.post("/api/admin/songs", (req, res, next) => {
