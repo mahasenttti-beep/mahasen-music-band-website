@@ -101,7 +101,7 @@ button,input,select{font:inherit}
 .song-list{display:flex;flex-direction:column}
 .song-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line)}
 .song-row:last-child{border-bottom:none}
-.song-thumb{width:52px;height:52px;object-fit:contain;background:#000;flex:0 0 auto}
+.song-thumb{width:84px;height:47px;object-fit:cover;background:#000;flex:0 0 auto;border-radius:4px}
 .song-thumb-fallback{display:flex;align-items:center;justify-content:center;color:#777;font-family:var(--display);font-weight:800;font-size:18px}
 .song-info{flex:1;min-width:0}
 .song-info h3{margin:0 0 3px;font-size:14.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
