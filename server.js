@@ -44,7 +44,9 @@ let songsCache = { at: 0, songs: null };
 
 async function fetchSongMeta(publicId) {
   const url = cloudinary.url(publicId, { resource_type: "raw", type: "upload", secure: true });
-  const res = await fetch(url);
+  // Cache-bust: Cloudinary's CDN serves stale copies of overwritten raw JSON
+  // (e.g. after a download-count update) unless the URL changes.
+  const res = await fetch(`${url}?v=${Date.now()}`, { cache: "no-store" });
   if (!res.ok) return null;
   return res.json();
 }
